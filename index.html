@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KhasmShop | V8.0</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+        body { font-family: 'Cairo', sans-serif; background: #f8fafc; margin: 0; }
+        .custom-input { width: 100%; padding: 16px; margin: 12px 0; border-radius: 20px; border: 1px solid #e2e8f0; outline: none; }
+        .btn-primary { width: 100%; padding: 16px; border-radius: 20px; background: #2563eb; color: white; font-weight: bold; border: none; cursor: pointer; }
+        .pubg-banner { background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.3)), url('https://w0.peakpx.com/wallpaper/403/602/HD-wallpaper-pubg-mobile-karakin-pubg-mobile-poster-battle-royale-2021-games-pubg.jpg'); background-size: cover; height: 160px; border-radius: 0 0 40px 40px; }
+    </style>
+</head>
+<body>
+
+<div id="auth-screen" class="hidden fixed inset-0 z-[9999] bg-[#f8fafc] flex flex-col items-center justify-center p-8">
+    <h1 class="text-4xl font-black text-blue-600 mb-10 italic">KHASM SHOP</h1>
+    <button id="google-login-btn" class="w-full max-w-sm flex items-center justify-center gap-4 p-5 bg-white rounded-[25px] shadow-lg border border-slate-100 active:scale-95 transition-all">
+        <img src="https://www.google.com/favicon.ico" class="w-6">
+        <span class="font-bold text-slate-700">دخول عبر حساب جوجل</span>
+    </button>
+</div>
+
+<div id="main-app" class="hidden">
+    <div class="pubg-banner"></div>
+    <main class="max-w-md mx-auto px-4 -mt-10">
+        <div class="bg-white rounded-[35px] p-6 shadow-xl border border-slate-50">
+            <div class="flex justify-between items-center mb-6">
+                <div class="flex items-center gap-3">
+                    <img id="uImg" class="w-12 h-12 rounded-xl border-2 border-slate-100" src="">
+                    <div>
+                        <h2 id="uName" class="font-bold text-slate-800 text-sm">...</h2>
+                        <div id="uWallet" class="text-[10px] text-yellow-600 font-bold bg-yellow-50 px-2 py-1 rounded-lg border">#000000</div>
+                    </div>
+                </div>
+                <button id="logout-btn" class="text-red-500 bg-red-50 p-3 rounded-xl"><i class="fas fa-power-off"></i></button>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-slate-900 p-4 rounded-[25px] text-center">
+                    <p class="text-[9px] text-slate-400">الرصيد</p>
+                    <p class="text-xl font-black text-yellow-500"><span id="uBal">0</span> <small class="text-[10px]">ج.س</small></p>
+                </div>
+                <div class="bg-blue-600 p-4 rounded-[25px] text-center">
+                    <p class="text-[9px] text-blue-100">النقاط ⭐</p>
+                    <p class="text-xl font-black text-white"><span id="uPoints">0</span></p>
+                </div>
+            </div>
+        </div>
+
+        <div id="adminArea" class="hidden mt-6 p-5 bg-red-50 rounded-[30px] border-2 border-red-100 text-xs">
+            <h3 class="font-black text-red-600 mb-3 uppercase">لوحة التحكم</h3>
+            <input id="targetWallet" type="text" placeholder="رقم محفظة الزبون" class="custom-input text-xs">
+            <div class="flex gap-2">
+                <input id="amountToAdd" type="number" placeholder="المبلغ" class="custom-input text-xs">
+                <button onclick="adminRecharge()" class="bg-red-600 text-white px-6 rounded-2xl font-bold">شحن</button>
+            </div>
+            <div id="adminOrdersList" class="mt-4 space-y-3"></div>
+        </div>
+
+        <div id="storeView" class="mb-20">
+            <h3 class="text-sm font-black text-slate-800 mt-8 mb-4">باقات ببجي</h3>
+            <div id="productGrid" class="grid grid-cols-2 gap-3"></div>
+            <h3 class="text-sm font-black text-slate-800 mt-8 mb-4">عملياتك الأخيرة</h3>
+            <div id="userOrdersList" class="space-y-2"></div>
+        </div>
+    </main>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, doc, onSnapshot, collection, addDoc, query, where, getDocs, updateDoc, increment, setDoc, serverTimestamp, orderBy, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging.js";
+
+    // بيانات مشروعك (خسم شوب)
+    const firebaseConfig = { 
+        apiKey: "AIzaSyC0jzecEwKgHpxHpTi8Y-_bwwfzVdtgf3E", 
+        authDomain: "khasmshop.firebaseapp.com", 
+        projectId: "khasmshop", 
+        storageBucket: "khasmshop.firebasestorage.app", 
+        messagingSenderId: "238182001615", 
+        appId: "1:238182001615:web:d77391030a40a481b440ba" 
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+    const messaging = getMessaging(app);
+    const provider = new GoogleAuthProvider();
+
+    const ADMINS = ["mhmdfthu98@gmail.com", "muhammedaltaj111@gmail.com", "mohnadyasir43@gmail.com"];
+    let userData = null;
+
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            const userRef = doc(db, "users", user.uid);
+            const userSnap = await getDoc(userRef);
+            if (!userSnap.exists()) {
+                await setDoc(userRef, { 
+                    name: user.displayName, email: user.email, img: user.photoURL, 
+                    walletID: Math.floor(100000 + Math.random() * 900000).toString(), 
+                    balance: 0, points: 0, fcmToken: ""
+                });
+            }
+            setupNotifications(user.uid);
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            startEngine(user);
+        } else {
+            document.getElementById('auth-screen').classList.remove('hidden');
+            document.getElementById('main-app').classList.add('hidden');
+        }
+    });
+
+    async function setupNotifications(uid) {
+        try {
+            // استخدام المفتاح اللي نسخته من الصورة
+            const token = await getToken(messaging, { 
+                vapidKey: 'BOV1ti_4dADGSuXXj-vep8HEpNcF3AvH-8BiSOn-F3VVl5jxpz1Xl7GuzH69i6J6X4U3IGGAcUAU_mzXMeuyzgM' 
+            });
+            if (token) await updateDoc(doc(db, "users", uid), { fcmToken: token });
+        } catch (err) { console.log("الإشعارات تحتاج HTTPS لتعمل."); }
+    }
+
+    // تسجيل الدخول والخروج
+    document.getElementById('google-login-btn').onclick = () => signInWithPopup(auth, provider);
+    document.getElementById('logout-btn').onclick = () => signOut(auth);
+
+    function startEngine(user) {
+        const isAdmin = ADMINS.includes(user.email);
+        onSnapshot(doc(db, "users", user.uid), (snap) => {
+            if (snap.exists()) {
+                userData = snap.data();
+                document.getElementById('uName').innerText = userData.name;
+                document.getElementById('uImg').src = userData.img;
+                document.getElementById('uBal').innerText = userData.balance.toLocaleString();
+                document.getElementById('uPoints').innerText = userData.points;
+                document.getElementById('uWallet').innerText = `محفظة: #${userData.walletID}`;
+                if(isAdmin) {
+                    document.getElementById('adminArea').classList.remove('hidden');
+                    loadAdminTools();
+                }
+            }
+        });
+
+        onSnapshot(collection(db, "products"), (snap) => {
+            const grid = document.getElementById('productGrid'); grid.innerHTML = '';
+            snap.forEach(d => {
+                const p = d.data();
+                grid.innerHTML += `
+                <div class="bg-white p-4 rounded-[25px] shadow-sm border border-slate-100 text-center">
+                    <p class="font-bold text-[11px] text-slate-700">${p.name}</p>
+                    <p class="text-blue-600 font-black text-xs my-2">${p.price} ج.س</p>
+                    <button onclick="orderNow('${p.name}', ${p.price}, ${p.givePoints})" class="w-full bg-slate-900 text-white text-[10px] py-2 rounded-xl font-bold">شحن</button>
+                </div>`;
+            });
+        });
+        loadUserHistory(user.uid);
+    }
+
+    window.orderNow = async (name, price, pts) => {
+        if (userData.balance < price) return alert("الرصيد غير كافي.");
+        const gID = prompt("أدخل ID اللاعب:");
+        if(!gID) return;
+        await updateDoc(doc(db, "users", auth.currentUser.uid), { balance: increment(-price) });
+        await addDoc(collection(db, "orders"), {
+            uID: auth.currentUser.uid, product: name, price: price, pts: pts, gameID: gID, status: 'قيد الانتظار', timestamp: serverTimestamp()
+        });
+        alert("تم إرسال الطلب! ✅");
+    };
+
+    window.loadUserHistory = (uid) => {
+        onSnapshot(query(collection(db, "orders"), where("uID", "==", uid), orderBy("timestamp", "desc")), (snap) => {
+            const list = document.getElementById('userOrdersList'); list.innerHTML = '';
+            snap.forEach(d => {
+                const o = d.data();
+                const color = o.status === 'مكتمل' ? 'green' : 'orange';
+                list.innerHTML += `<div class="bg-white p-3 rounded-[20px] shadow-sm flex justify-between items-center text-[10px] border-r-4 border-${color}-500">
+                    <div><b>${o.product}</b> - ${o.gameID}</div>
+                    <b class="text-${color}-500">${o.status}</b>
+                </div>`;
+            });
+        });
+    };
+
+    window.loadAdminTools = () => {
+        onSnapshot(query(collection(db, "orders"), where("status", "==", "قيد الانتظار"), orderBy("timestamp", "desc")), (snap) => {
+            const list = document.getElementById('adminOrdersList'); list.innerHTML = '';
+            snap.forEach(d => {
+                const o = d.data();
+                list.innerHTML += `<div class="bg-white p-3 rounded-[20px] border border-red-100 flex justify-between items-center">
+                    <span>${o.product} (${o.gameID})</span>
+                    <button onclick="updateOrder('${d.id}', '${o.uID}', 'مكتمل', ${o.pts})" class="bg-green-600 text-white px-3 py-1 rounded-lg">شحن</button>
+                </div>`;
+            });
+        });
+    };
+
+    window.adminRecharge = async () => {
+        const wid = document.getElementById('targetWallet').value;
+        const amt = parseInt(document.getElementById('amountToAdd').value);
+        const q = query(collection(db, "users"), where("walletID", "==", wid));
+        const snap = await getDocs(q);
+        snap.forEach(u => updateDoc(doc(db, "users", u.id), { balance: increment(amt) }));
+        alert("تم الشحن! ✅");
+    };
+
+    window.updateOrder = async (oid, uid, st, pts) => {
+        await updateDoc(doc(db, "users", uid), { points: increment(pts) });
+        await updateDoc(doc(db, "orders", oid), { status: st });
+    };
+</script>
+</body>
+</html>

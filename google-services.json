@@ -1,0 +1,40 @@
+{
+  "project_info": {
+    "project_number": "238182001615",
+    "firebase_url": "https://khasmshop-default-rtdb.firebaseio.com",
+    "project_id": "khasmshop",
+    "storage_bucket": "khasmshop.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:238182001615:android:e2544a58a89ffd23b440ba",
+        "android_client_info": {
+          "package_name": "com.khasm.warriors"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "238182001615-15k6t7ag44c7dul21udmotnbu7fhul7v.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB7PmXCN0kuYKU8_UbVa4ZNrrn9Pmug3PY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "238182001615-15k6t7ag44c7dul21udmotnbu7fhul7v.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
